@@ -1,7 +1,6 @@
-FROM python:3.12.3
+FROM python:3.12.10-alpine
 WORKDIR /app
 COPY req.txt .
-RUN pip install --no-cache -r /app/req.txt
-COPY bot.py .
-COPY . /app
+RUN pip install --no-cache-dir -r req.txt
+COPY . .
 CMD ["python", "bot.py"]

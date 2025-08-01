@@ -1,21 +1,13 @@
 version: '3'
 
-networks:
-  default:
-    driver: bridge
-    driver_opts:
-      com.docker.network.driver.mtu: 1450
-
 volumes:
   postgres_db_vol:
-  pgadmin-data:
 
 services:
-
   db_postgres:
-    image: postgres:latest
+    image: postgres:15
     container_name: postgres_db_container
-    restart: unless-stopped
+    restart: always
     env_file:
       - .env
     ports:
@@ -24,9 +16,18 @@ services:
       - postgres_db_vol:/var/lib/postgresql/data
 
   gdz_bot:
-    restart: unless-stopped
-    build: ./
+    restart: always
+    build: .
     env_file:
       - .env
     environment:
       - TOKEN
+      - DATABASE_AUTH
+      - OPEN_AI_KEY
+      - CLOUDPAYMENTS_PUBLIC_ID
+      - CLOUDPAYMENTS_API_SECRET
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    

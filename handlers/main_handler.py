@@ -1,0 +1,199 @@
+from aiogram.fsm.state import StatesGroup, State
+from aiogram.types import Message, CallbackQuery, PreCheckoutQuery
+from aiogram.fsm.context import FSMContext
+from database.Database import Database
+from aiogram.filters import Command
+from aiogram import Router, F
+from config import (
+    bot,
+    admin_id,
+    start_message,
+    popitka_nofree,
+    success_pay_text,
+    nosub_photo,
+    success_pay_photo,
+    start_photo,
+    review_text
+)
+from keyboards.keyboards import (
+    admin_keyboard, keyboard_subpay, keyboard_successpay, 
+    review_keyboard, menu_keyboard
+)
+import datetime
+import subscribe as sub
+import asyncio
+
+router = Router()
+
+class Dialog(StatesGroup):
+    dialog_start = State()
+    dialog_xuyna = State()
+    review_state = State()
+
+@router.message(Command("start"))
+async def start(message: Message, database: Database, state: FSMContext):
+    await state.clear()
+    if message.from_user.id == admin_id:
+        await bot.send_message(
+            message.from_user.id,
+            "<b>📊 Статистика</b>\n\n"
+            "<b>🦶 Поэтапные шаги пользователя</b>\n\n"
+            f"📍 <b>Старт</b> - <i>{await database.get_count_in_state_user('start')} чел.</i>\n"
+            f"📍 <b>Диалог с ботом</b> - <i>{await database.get_count_in_state_user('dialog')} чел.</i>\n"
+            f"📍 <b>Объяснение решения</b> - <i>{await database.get_count_in_state_user('obyasneniye')} чел.</i>\n"
+            f"📍 <b>Новое задание</b> - <i>{await database.get_count_in_state_user('new_zadanie')} чел.</i>\n"
+            f"📍 <b>Нет подписки</b> - <i>{await database.get_count_in_state_user('nosub')} чел.</i>\n"
+            f"📍 <b>Ссылка на оплату</b> - <i>{await database.get_count_in_state_user('sub_pay')} чел.</i>\n\n"
+            "<b>🎯 Общая статистика</b>\n\n"
+            f"👤 <b>Всего пользователей</b>: <i>{await database.get_all_user()} чел.</i>\n"
+            f"💵 <b>Всего подписок</b>: <i>{await database.get_all_subscribe()} шт.</i>\n\n"
+            f'<i>Актуальные данные на <b>{datetime.datetime.now().strftime("%H:%M %d.%m.%Y")}</b></i>',
+            reply_markup=admin_keyboard(),
+            parse_mode="HTML",
+        )
+    else:
+        if await database.user_exists(message.from_user.id) == False:
+            if message.text[7:] != "":
+                await database.add_user(message.from_user.id, message.text[7:], datetime.datetime.now().day)
+            else:
+                await database.add_user(message.from_user.id, None, datetime.datetime.now().day)
+
+            await database.update_state_user(message.from_user.id, "start")
+            await bot.send_photo(message.from_user.id, photo=start_photo, caption=start_message)
+            await state.set_state(Dialog.dialog_start)
+        else:
+            if await database.user_exists_subscribe(message.from_user.id) == True:
+                if await database.get_sub_status(message.from_user.id) == False:
+                    await database.update_state_user(message.from_user.id, "nosub")
+                    await bot.send_photo(
+                        message.from_user.id,
+                        photo=nosub_photo,
+                        caption=popitka_nofree,
+                        reply_markup=keyboard_subpay(),
+                        parse_mode="HTML",
+                    )
+                else:
+                    await database.update_state_user(message.from_user.id, "start")
+                    await bot.send_photo(message.from_user.id, photo=start_photo, caption=start_message)
+                    await state.set_state(Dialog.dialog_start)
+            else:
+                zapros_count = await database.get_zapros_count(message.from_user.id)
+
+                if zapros_count != 0:
+                    await database.update_state_user(message.from_user.id, "start")
+                    await bot.send_photo(message.from_user.id, photo=start_photo, caption=start_message)
+                    await state.set_state(Dialog.dialog_start)
+                else:
+                    await database.update_state_user(message.from_user.id, "nosub")
+                    await bot.send_photo(
+                        message.from_user.id,
+                        photo=nosub_photo,
+                        caption=popitka_nofree,
+                        reply_markup=keyboard_subpay(),
+                        parse_mode="HTML",
+                    )
+
+@router.callback_query(F.data == "timetomorrow")
+async def timetomorrow(callback: CallbackQuery):
+    from config import timetomorrow_text
+    from keyboards.keyboards import keyboard_timetomorrow
+    
+    await callback.message.delete()
+    await bot.send_message(callback.from_user.id, timetomorrow_text, reply_markup=keyboard_timetomorrow())
+    await callback.answer()
+
+@router.callback_query(F.data == "menu_start")
+async def menu_start(callback: CallbackQuery, database: Database, state: FSMContext):
+    if await database.user_exists_subscribe(callback.from_user.id) == True:
+        if await database.get_sub_status(callback.from_user.id) == False:
+            await database.update_state_user(callback.from_user.id, "nosub")
+            await callback.message.delete()
+            await bot.send_photo(
+                callback.from_user.id,
+                photo=nosub_photo,
+                caption=popitka_nofree,
+                reply_markup=keyboard_subpay(),
+                parse_mode="HTML",
+            )
+            await state.clear()
+        else:
+            await database.update_state_user(callback.from_user.id, "dialog")
+            await callback.message.edit_text("Отправьте фото или текст задания")
+            await state.set_state(Dialog.dialog_start)
+    else:
+        zapros_count = await database.get_zapros_count(callback.from_user.id)
+        free_day = await database.get_free_day(callback.from_user.id)
+        if free_day > datetime.datetime.now().day:
+            if zapros_count != 0:
+                await database.update_state_user(callback.from_user.id, "dialog")
+                await callback.message.edit_text("Отправьте фото или текс задания")
+                await state.set_state(Dialog.dialog_start)
+            else:
+                await database.update_state_user(callback.from_user.id, "nosub")
+                await callback.message.delete()
+                await bot.send_photo(
+                    callback.from_user.id,
+                    photo=nosub_photo,
+                    caption=popitka_nofree,
+                    reply_markup=keyboard_subpay(),
+                    parse_mode="HTML",
+                )
+                await state.clear()
+
+    await callback.answer()
+
+@router.callback_query(F.data == "review")
+async def review(callback: CallbackQuery, state: FSMContext):
+    await callback.message.edit_text(text="✍️ Напиши все что хотел сказать и отправляй!")
+    await state.set_state(Dialog.review_state)
+    await callback.answer()
+
+@router.message(Dialog.review_state)
+async def review_state(message: Message, state: FSMContext, database: Database):
+    await bot.send_message(
+        admin_id,
+        f"✍️ Отзыв от пользователя @{message.from_user.username}\n\n" f"<i>{message.text}</i>",
+        parse_mode="HTML",
+    )
+
+    await bot.send_message(message.from_user.id, "✅ Спасибо! Мы обязательно изучим!")
+
+    if await database.user_exists_subscribe(message.from_user.id) == True:
+        if await database.get_sub_status(message.from_user.id) == False:
+            await bot.send_photo(
+                message.from_user.id,
+                photo=nosub_photo,
+                caption=popitka_nofree,
+                reply_markup=keyboard_subpay(),
+                parse_mode="HTML",
+            )
+        else:
+            await bot.send_photo(message.from_user.id, photo=start_photo, caption=start_message)
+            await state.set_state(Dialog.dialog_start)
+    else:
+        zapros_count = await database.get_zapros_count(message.from_user.id)
+
+        if zapros_count != 0:
+            await bot.send_photo(message.from_user.id, photo=start_photo, caption=start_message)
+            await state.set_state(Dialog.dialog_start)
+        else:
+            await bot.send_photo(
+                message.from_user.id,
+                photo=nosub_photo,
+                caption=popitka_nofree,
+                reply_markup=keyboard_subpay(),
+                parse_mode="HTML",
+            )
+
+    await state.clear()
+
+@router.pre_checkout_query()
+async def pre_checkout_handler(pre_checkout_query: PreCheckoutQuery):
+    await pre_checkout_query.answer(ok=True)
+
+@router.message(F.successful_payment)
+async def successful_payment(message: Message, database: Database):
+    await sub.func_pay_sub(database, int(message.successful_payment.invoice_payload), 33)
+    await bot.send_photo(
+        message.from_user.id, photo=success_pay_photo, caption=success_pay_text, reply_markup=keyboard_successpay()
+    )

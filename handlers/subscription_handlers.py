@@ -5,7 +5,7 @@ from config import (
     bot, manage_subscription_text, subscription_cancelled_text, 
     subscription_activated_text
 )
-import keyboards as keyb
+from keyboards.keyboards import keyboard_subpay, keyboard_manage_subscription, otmena_pay, url_payment_keyboard
 from utils.payment_service import (
     cancel_subscription,
     create_subscription_payment_link
@@ -21,7 +21,7 @@ async def manage_subscription(callback: CallbackQuery, database: Database):
     if not subscription:
         await callback.message.edit_text(
             text="❌ У вас нет активной подписки",
-            reply_markup=keyb.keyboard_subpay()
+            reply_markup=keyboard_subpay()
         )
         await callback.answer()
         return
@@ -32,7 +32,7 @@ async def manage_subscription(callback: CallbackQuery, database: Database):
     
     await callback.message.edit_text(
         text=text,
-        reply_markup=keyb.keyboard_manage_subscription(subscription.is_recurring),
+        reply_markup=keyboard_manage_subscription(subscription.is_recurring),
         parse_mode="HTML"
     )
     await callback.answer()
@@ -44,7 +44,7 @@ async def cancel_recurring(callback: CallbackQuery, database: Database):
     if not subscription or not subscription.subscription_id:
         await callback.message.edit_text(
             text="❌ Подписка не найдена",
-            reply_markup=keyb.otmena_pay()
+            reply_markup=otmena_pay()
         )
         await callback.answer()
         return
@@ -59,19 +59,19 @@ async def cancel_recurring(callback: CallbackQuery, database: Database):
             
             await callback.message.edit_text(
                 text=subscription_cancelled_text.format(end_date=end_date),
-                reply_markup=keyb.keyboard_manage_subscription(False),
+                reply_markup=keyboard_manage_subscription(False),
                 parse_mode="HTML"
             )
         else:
             await callback.message.edit_text(
                 text=f"❌ Ошибка отмены подписки: {result.get('Message', 'Неизвестная ошибка')}",
-                reply_markup=keyb.keyboard_manage_subscription(True)
+                reply_markup=keyboard_manage_subscription(True)
             )
             
     except Exception as e:
         await callback.message.edit_text(
             text=f"❌ Ошибка: {str(e)}",
-            reply_markup=keyb.keyboard_manage_subscription(True)
+            reply_markup=keyboard_manage_subscription(True)
         )
     
     await callback.answer()
@@ -87,21 +87,21 @@ async def enable_recurring(callback: CallbackQuery, database: Database):
         payment_url = await create_subscription_payment_link(
             user_id=str(callback.from_user.id),
             email=user_email,
-            amount=299.0,
+            amount=199.0,
             description="Включение автопродления подписки",
             months=1
         )
         
         await callback.message.edit_text(
             text="🔄 Включить автопродление\n\nНажмите кнопку для настройки автопродления:",
-            reply_markup=keyb.url_payment_keyboard(payment_url),
+            reply_markup=url_payment_keyboard(payment_url),
             parse_mode="HTML"
         )
         
     except Exception as e:
         await callback.message.edit_text(
             text=f"❌ Ошибка: {str(e)}",
-            reply_markup=keyb.keyboard_manage_subscription(False)
+            reply_markup=keyboard_manage_subscription(False)
         )
     
     await callback.answer()
@@ -110,6 +110,6 @@ async def enable_recurring(callback: CallbackQuery, database: Database):
 async def payment_history(callback: CallbackQuery, database: Database):
     await callback.message.edit_text(
         text="📊 История платежей будет доступна в следующих обновлениях",
-        reply_markup=keyb.keyboard_manage_subscription(False)
+        reply_markup=keyboard_manage_subscription(False)
     )
     await callback.answer()

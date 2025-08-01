@@ -1,5 +1,4 @@
-
-from handlers import starthandler, payment_handler, subscription_handlers, admin_statistic
+from handlers import main_handler, ai_handler, payment_handler, subscription_handlers, admin_statistic
 from webhook_server import create_webhook_app
 from database.base import Base
 from database.Database import Database
@@ -19,7 +18,6 @@ def start_webhook_server(app):
 async def main():
     logging.basicConfig(level=logging.INFO)
 
-    # Инициализируем CloudPayments
     if cloudpayments_public_id and cloudpayments_api_secret:
         init_cloudpayments(cloudpayments_public_id, cloudpayments_api_secret)
         print("✅ CloudPayments инициализирован")
@@ -35,12 +33,12 @@ async def main():
 
     dp.update.outer_middleware(DatabaseMiddleware(database=database))
 
-    dp.include_router(router=starthandler.router)
+    dp.include_router(router=main_handler.router)
+    dp.include_router(router=ai_handler.router)
     dp.include_router(router=admin_statistic.router)
     dp.include_router(router=payment_handler.router)
     dp.include_router(router=subscription_handlers.router)
 
-    # Создаем и запускаем webhook сервер если CloudPayments настроен
     if cloudpayments_public_id and cloudpayments_api_secret:
         webhook_app = create_webhook_app(database)
         webhook_thread = Thread(target=start_webhook_server, args=(webhook_app,), daemon=True)
