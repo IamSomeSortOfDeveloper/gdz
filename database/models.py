@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, Text, BigInteger, Boolean
+from sqlalchemy import Column, Integer, Text, BigInteger, Boolean, DateTime, Float
+from datetime import datetime
 
 from database.base import Base
 
@@ -17,6 +18,7 @@ class Users(Base):
     zapros_count = Column(Integer, default=2)
     state = Column(Text, nullable=True)
     review = Column(Integer, default=0)
+    email = Column(Text, nullable=True)
 
 class Subscribe(Base):
     __tablename__ = 'subscribe'
@@ -24,3 +26,38 @@ class Subscribe(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(BigInteger, unique=True)
     time_sub = Column(BigInteger, unique=False)
+    subscription_id = Column(Text, nullable=True)
+    token = Column(Text, nullable=True)
+    is_recurring = Column(Boolean, default=False)
+    card_mask = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class PaymentNotifications(Base):
+    __tablename__ = 'payment_notifications'
+
+    id = Column(Integer, primary_key=True)
+    transaction_id = Column(Text, unique=True)
+    user_id = Column(BigInteger)
+    amount = Column(Float)
+    currency = Column(Text, default='RUB')
+    status = Column(Text)
+    subscription_id = Column(Text, nullable=True)
+    token = Column(Text, nullable=True)
+    email = Column(Text, nullable=True)
+    processed = Column(Boolean, default=False)
+    raw_data = Column(Text)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class PaymentHistory(Base):
+    __tablename__ = 'payment_history'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(BigInteger)
+    transaction_id = Column(Text)
+    amount = Column(Float)
+    currency = Column(Text, default='RUB')
+    status = Column(Text)
+    subscription_id = Column(Text, nullable=True)
+    payment_method = Column(Text, default='cloudpayments')
+    created_at = Column(DateTime, default=datetime.utcnow)
