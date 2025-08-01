@@ -114,25 +114,6 @@ async def create_payment_order(order_data: OrderCreateRequest) -> Dict[str, Any]
         )
         return response.json()
 
-async def update_subscription(subscription_update: SubscriptionUpdateRequest) -> Dict[str, Any]:
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            f"{config.BASE_URL}/subscriptions/update",
-            headers={
-                "Authorization": get_auth_header(),
-                "Content-Type": "application/json"
-            },
-            json=subscription_update.dict(exclude_none=True)
-        )
-        return response.json()
-
-async def reactivate_subscription(subscription_id: str) -> Dict[str, Any]:
-    update_request = SubscriptionUpdateRequest(
-        Id=subscription_id,
-        Description=f"Автопродление активировано {datetime.now().strftime('%d.%m.%Y %H:%M')}"
-    )
-    return await update_subscription(update_request)
-
 async def cancel_subscription(subscription_id: str) -> Dict[str, Any]:
     async with httpx.AsyncClient() as client:
         try:
@@ -172,18 +153,6 @@ async def cancel_subscription(subscription_id: str) -> Dict[str, Any]:
             
         except Exception as e:
             return {"Success": False, "Message": f"Ошибка запроса: {str(e)}"}
-
-async def get_subscription_info(subscription_id: str) -> Dict[str, Any]:
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            f"{config.BASE_URL}/subscriptions/get",
-            headers={
-                "Authorization": get_auth_header(),
-                "Content-Type": "application/json"
-            },
-            json={"Id": subscription_id}
-        )
-        return response.json()
 
 async def process_payment_notification(raw_data: Dict[str, Any], database) -> Dict[str, Any]:
     try:

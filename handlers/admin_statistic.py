@@ -1,7 +1,7 @@
 from aiogram.types import CallbackQuery
 from database.Database import Database
 from aiogram import Router, F
-import keyboards as keyb
+import keyboards.keyboards as keyb
 from datetime import datetime
 from config import bot
 
