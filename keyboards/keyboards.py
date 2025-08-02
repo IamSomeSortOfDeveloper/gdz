@@ -75,6 +75,13 @@ def url_payment_keyboard(url: str):
     keyboard.adjust(1)
     return keyboard.as_markup()
 
+def demo_payment_keyboard():
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text="Оплатить", callback_data="demo_request_email"))
+    keyboard.add(InlineKeyboardButton(text="Отмена", callback_data="menu_start"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
 def keyboard_manage_subscription(has_recurring: bool = False):
     keyboard = InlineKeyboardBuilder()
     

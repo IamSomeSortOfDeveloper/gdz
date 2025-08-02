@@ -15,12 +15,14 @@ from config import (
     start_photo,
     review_text,
     subscription_payment_text,
-    success_recurring_pay_text
+    success_recurring_pay_text,
+    email_request_text
 )
 from keyboards.keyboards import (
     admin_keyboard, keyboard_subpay, keyboard_successpay, 
     review_keyboard, menu_keyboard, url_payment_keyboard,
-    otmena_pay, keyboard_manage_subscription
+    otmena_pay, keyboard_manage_subscription, keyboard_email_required,
+    demo_payment_keyboard
 )
 import datetime
 import subscribe as sub
@@ -32,6 +34,7 @@ class Dialog(StatesGroup):
     dialog_start = State()
     dialog_xuyna = State()
     review_state = State()
+    demo_email_wait = State()
 
 @router.message(Command("start"))
 async def start(message: Message, database: Database, state: FSMContext):
@@ -129,7 +132,7 @@ async def menu_start(callback: CallbackQuery, database: Database, state: FSMCont
         if free_day > datetime.datetime.now().day:
             if zapros_count != 0:
                 await database.update_state_user(callback.from_user.id, "dialog")
-                await callback.message.edit_text("Отправьте фото или текст задания")
+                await callback.message.edit_text("Отправьте фото или текс задания")
                 await state.set_state(Dialog.dialog_start)
             else:
                 await database.update_state_user(callback.from_user.id, "nosub")
@@ -202,19 +205,27 @@ async def successful_payment(message: Message, database: Database):
     )
 
 @router.message(Command("pay"))
-async def demo_pay(message: Message):
-    demo_payment_url = "https://demo.cloudpayments.ru"
-    
+async def demo_pay(message: Message, state: FSMContext):
     await message.answer(
         text=subscription_payment_text,
-        reply_markup=url_payment_keyboard(demo_payment_url),
+        reply_markup=demo_payment_keyboard(),
         parse_mode="HTML"
     )
 
-@router.message(Command("my_sub"))
+@router.callback_query(F.data == "demo_request_email")
+async def demo_request_email(callback: CallbackQuery, state: FSMContext):
+    await callback.message.edit_text(
+        text=email_request_text,
+        reply_markup=keyboard_email_required(),
+        parse_mode="HTML"
+    )
+    await state.set_state(Dialog.demo_email_wait)
+    await callback.answer()
+
+@router.message(Command("cancel_sub"))
 async def demo_cancel_sub(message: Message):
     await message.answer(
-        text="⚙️ Управление подпиской\n\n📊 Информация о подписке:\n• Статус: Активна\n• Следующее списание: (дата окончания подписки)\n• Сумма: 199₽\n\nВыбери действие:",
+        text="⚙️ Управление подпиской\n\n📊 Информация о подписке:\n• Статус: Активна\n• Следующее списание: 15.09.2025\n• Сумма: 199₽\n\nВыбери действие:",
         reply_markup=keyboard_manage_subscription(True),
         parse_mode="HTML"
     )
@@ -222,7 +233,7 @@ async def demo_cancel_sub(message: Message):
 @router.callback_query(F.data == "demo_cancel_success")
 async def demo_cancel_success(callback: CallbackQuery):
     await callback.message.edit_text(
-        text="❌ Автопродление отключено\n\nПодписка будет действовать до (дата окончания подписки), после чего автоматически не продлится.\nВы можете включить автопродление обратно в любой момент.",
+        text="❌ Автопродление отключено\n\nПодписка будет действовать до 15.09.2025, после чего автоматически не продлится.\nВы можете включить автопродление обратно в любой момент.",
         reply_markup=keyboard_manage_subscription(False),
         parse_mode="HTML"
     )
@@ -236,3 +247,21 @@ async def demo_payment_success(callback: CallbackQuery):
         parse_mode="HTML"
     )
     await callback.answer()
+
+@router.message(Dialog.demo_email_wait)
+async def demo_email_received(message: Message, state: FSMContext):
+    import re
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
+    
+    if not re.match(email_pattern, message.text):
+        await message.reply("❌ Некорректный email. Попробуйте еще раз.")
+        return
+    
+    demo_payment_url = "https://demo.cloudpayments.ru"
+    
+    await message.answer(
+        text=subscription_payment_text,
+        reply_markup=url_payment_keyboard(demo_payment_url),
+        parse_mode="HTML"
+    )
+    await state.clear()
