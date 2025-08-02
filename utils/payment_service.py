@@ -112,7 +112,11 @@ async def create_payment_order(order_data: OrderCreateRequest) -> Dict[str, Any]
             },
             json=order_data.dict(exclude_none=True)
         )
-        return response.json()
+        
+        if response.status_code == 200:
+            return response.json()
+        else:
+            return {"Success": False, "Message": f'{await response.json()}'}
 
 async def cancel_subscription(subscription_id: str) -> Dict[str, Any]:
     async with httpx.AsyncClient() as client:
