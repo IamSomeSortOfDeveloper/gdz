@@ -6,7 +6,8 @@ from database.Database import Database
 from aiogram import Router, F
 from config import (
     bot, email_request_text, success_pay_text, 
-    success_recurring_pay_text, subscription_payment_text
+    success_recurring_pay_text, subscription_payment_text,
+    subscription_intro_text
 )
 from keyboards.keyboards import keyboard_email_required, url_payment_keyboard, otmena_pay
 from utils.payment_service import create_subscription_payment_link
@@ -16,6 +17,13 @@ router = Router()
 
 class PaymentStates(StatesGroup):
     waiting_email = State()
+
+def subscription_intro_keyboard():
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text="199 RUB 30 дней", callback_data="show_subscription_card"))
+    keyboard.add(InlineKeyboardButton(text="Отмена", callback_data="menu_start"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
 
 def subscription_payment_keyboard():
     keyboard = InlineKeyboardBuilder()
@@ -32,6 +40,15 @@ async def sub_pay_direct(callback: CallbackQuery, database: Database, state: FSM
     await callback.message.delete()
     
     await callback.message.answer(
+        text=subscription_intro_text,
+        reply_markup=subscription_intro_keyboard(),
+        parse_mode="HTML"
+    )
+    await callback.answer()
+
+@router.callback_query(F.data == "show_subscription_card")
+async def show_subscription_card(callback: CallbackQuery):
+    await callback.message.edit_text(
         text=subscription_payment_text,
         reply_markup=subscription_payment_keyboard(),
         parse_mode="HTML"

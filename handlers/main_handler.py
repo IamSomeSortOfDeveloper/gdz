@@ -16,7 +16,8 @@ from config import (
     review_text,
     subscription_payment_text,
     success_recurring_pay_text,
-    email_request_text
+    email_request_text,
+    subscription_intro_text
 )
 from keyboards.keyboards import (
     admin_keyboard, keyboard_subpay, keyboard_successpay, 
@@ -24,6 +25,8 @@ from keyboards.keyboards import (
     otmena_pay, keyboard_manage_subscription, keyboard_email_required,
     demo_payment_keyboard
 )
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.types import InlineKeyboardButton
 import datetime
 import subscribe as sub
 import asyncio
@@ -204,13 +207,29 @@ async def successful_payment(message: Message, database: Database):
         message.from_user.id, photo=success_pay_photo, caption=success_pay_text, reply_markup=keyboard_successpay()
     )
 
+def demo_subscription_intro_keyboard():
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text="199 RUB 30 дней", callback_data="demo_show_subscription_card"))
+    keyboard.add(InlineKeyboardButton(text="Отмена", callback_data="menu_start"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
 @router.message(Command("pay"))
 async def demo_pay(message: Message, state: FSMContext):
     await message.answer(
+        text=subscription_intro_text,
+        reply_markup=demo_subscription_intro_keyboard(),
+        parse_mode="HTML"
+    )
+
+@router.callback_query(F.data == "demo_show_subscription_card")
+async def demo_show_subscription_card(callback: CallbackQuery):
+    await callback.message.edit_text(
         text=subscription_payment_text,
         reply_markup=demo_payment_keyboard(),
         parse_mode="HTML"
     )
+    await callback.answer()
 
 @router.callback_query(F.data == "demo_request_email")
 async def demo_request_email(callback: CallbackQuery, state: FSMContext):
@@ -222,7 +241,7 @@ async def demo_request_email(callback: CallbackQuery, state: FSMContext):
     await state.set_state(Dialog.demo_email_wait)
     await callback.answer()
 
-@router.message(Command("my_sub"))
+@router.message(Command("cancel_sub"))
 async def demo_cancel_sub(message: Message):
     await message.answer(
         text="⚙️ Управление подпиской\n\n📊 Информация о подписке:\n• Статус: Активна\n• Следующее списание: 15.09.2025\n• Сумма: 199₽\n\nВыбери действие:",
