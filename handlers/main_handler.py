@@ -242,7 +242,7 @@ async def demo_request_email(callback: CallbackQuery, state: FSMContext):
     await state.set_state(Dialog.demo_email_wait)
     await callback.answer()
 
-@router.message(Command("cancel_sub"))
+@router.message(Command("my_sub"))
 async def demo_cancel_sub(message: Message):
     await message.answer(
         text="⚙️ Управление подпиской\n\n📊 Информация о подписке:\n• Статус: Активна\n• Следующее списание: 15.09.2025\n• Сумма: 199₽\n\nВыбери действие:",
