@@ -11,13 +11,17 @@ import logging
 import asyncpg
 import uvicorn
 from threading import Thread
+from aiogram.types import BotCommand
 
 def start_webhook_server(app):
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
 
 async def main():
     logging.basicConfig(level=logging.INFO)
-
+    await bot.set_my_commands(commands=[
+        BotCommand(command='pay', description='Купить подписку'),
+        BotCommand(command='my_sub', description='Моя подписка')
+    ])
     if cloudpayments_public_id and cloudpayments_api_secret:
         init_cloudpayments(cloudpayments_public_id, cloudpayments_api_secret)
         print("✅ CloudPayments инициализирован")

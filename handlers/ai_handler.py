@@ -144,77 +144,80 @@ async def gdz_ai_photo(database: Database, user_id, photo, messageid, zapros_cou
             await bot.send_message(user_id, f"Ошибка распознования {e}")
 
 async def gdz_ai_text(database: Database, user_id, message_text, messageid, zapros_count, type_user):
-    if await database.get_dialogs(user_id) == None:
-        response = await client.responses.create(
-            model="gpt-4.1",
-            input=[{"role": "system", "content": promt_ai_text}, {"role": "user", "content": message_text}],
-            store=False,
-        )
-
-        if type_user == "sub":
-            await bot.edit_message_text(
-                text=send_reshenie_sub(response.output_text),
-                chat_id=user_id,
-                message_id=messageid,
-                reply_markup=keyboard_dialog(),
-                parse_mode="HTML",
+    try:
+        if await database.get_dialogs(user_id) == None:
+            response = await client.responses.create(
+                model="gpt-4.1",
+                input=[{"role": "system", "content": promt_ai_text}, {"role": "user", "content": message_text}],
+                store=False,
             )
+
+            if type_user == "sub":
+                await bot.edit_message_text(
+                    text=send_reshenie_sub(response.output_text),
+                    chat_id=user_id,
+                    message_id=messageid,
+                    reply_markup=keyboard_dialog(),
+                    parse_mode="HTML",
+                )
+            else:
+                await bot.edit_message_text(
+                    text=send_reshenie(response.output_text, zapros_count),
+                    chat_id=user_id,
+                    message_id=messageid,
+                    reply_markup=keyboard_dialog(),
+                    parse_mode="HTML",
+                )
+
+            dialog_list = []
+            new_dialog = {"role": "system", "content": promt_ai_text}
+            new_dialog_2 = {"role": "user", "content": message_text}
+
+            for el in response.output:
+                new_dialog_3 = {"role": el.role, "content": response.output_text}
+
+            dialog_list.append(new_dialog)
+            dialog_list.append(new_dialog_2)
+            dialog_list.append(new_dialog_3)
+
+            await database.add_dialogs(user_id, json.dumps(dialog_list, indent=4))
         else:
-            await bot.edit_message_text(
-                text=send_reshenie(response.output_text, zapros_count),
-                chat_id=user_id,
-                message_id=messageid,
-                reply_markup=keyboard_dialog(),
-                parse_mode="HTML",
-            )
+            dialog_list = json.loads(await database.get_dialogs(user_id))
 
-        dialog_list = []
-        new_dialog = {"role": "system", "content": promt_ai_text}
-        new_dialog_2 = {"role": "user", "content": message_text}
+            bot_promt = {"role": "system", "content": promt_ai_text}
 
-        for el in response.output:
-            new_dialog_3 = {"role": el.role, "content": response.output_text}
+            if dialog_list[0] != bot_promt:
+                dialog_list[0] = bot_promt
 
-        dialog_list.append(new_dialog)
-        dialog_list.append(new_dialog_2)
-        dialog_list.append(new_dialog_3)
+            new_dialog = {"role": "user", "content": message_text}
+            dialog_list.append(new_dialog)
 
-        await database.add_dialogs(user_id, json.dumps(dialog_list, indent=4))
-    else:
-        dialog_list = json.loads(await database.get_dialogs(user_id))
+            response = await client.responses.create(model="gpt-4.1", input=dialog_list, store=False)
 
-        bot_promt = {"role": "system", "content": promt_ai_text}
+            if type_user == "sub":
+                await bot.edit_message_text(
+                    text=send_reshenie_sub(response.output_text),
+                    chat_id=user_id,
+                    message_id=messageid,
+                    reply_markup=keyboard_dialog(),
+                    parse_mode="HTML",
+                )
+            else:
+                await bot.edit_message_text(
+                    text=send_reshenie(response.output_text, zapros_count),
+                    chat_id=user_id,
+                    message_id=messageid,
+                    reply_markup=keyboard_dialog(),
+                    parse_mode="HTML",
+                )
 
-        if dialog_list[0] != bot_promt:
-            dialog_list[0] = bot_promt
+            for el in response.output:
+                new_dialog_bot = {"role": el.role, "content": response.output_text}
 
-        new_dialog = {"role": "user", "content": message_text}
-        dialog_list.append(new_dialog)
-
-        response = await client.responses.create(model="gpt-4.1", input=dialog_list, store=False)
-
-        if type_user == "sub":
-            await bot.edit_message_text(
-                text=send_reshenie_sub(response.output_text),
-                chat_id=user_id,
-                message_id=messageid,
-                reply_markup=keyboard_dialog(),
-                parse_mode="HTML",
-            )
-        else:
-            await bot.edit_message_text(
-                text=send_reshenie(response.output_text, zapros_count),
-                chat_id=user_id,
-                message_id=messageid,
-                reply_markup=keyboard_dialog(),
-                parse_mode="HTML",
-            )
-
-        for el in response.output:
-            new_dialog_bot = {"role": el.role, "content": response.output_text}
-
-        dialog_list.append(new_dialog_bot)
-        await database.add_dialogs(user_id, json.dumps(dialog_list, indent=4))
+            dialog_list.append(new_dialog_bot)
+            await database.add_dialogs(user_id, json.dumps(dialog_list, indent=4))
+    except:
+        await bot.send_message(chat_id=user_id, text='Не удалось обработать запрос, пожалуйста, попробуйте позже')
 
 async def func_obyasneniye_resheniya(database: Database, user_id, messageid):
     dialog_list = json.loads(await database.get_dialogs(user_id))

@@ -129,7 +129,7 @@ async def menu_start(callback: CallbackQuery, database: Database, state: FSMCont
         if free_day > datetime.datetime.now().day:
             if zapros_count != 0:
                 await database.update_state_user(callback.from_user.id, "dialog")
-                await callback.message.edit_text("Отправьте фото или текс задания")
+                await callback.message.edit_text("Отправьте фото или текст задания")
                 await state.set_state(Dialog.dialog_start)
             else:
                 await database.update_state_user(callback.from_user.id, "nosub")
@@ -211,7 +211,7 @@ async def demo_pay(message: Message):
         parse_mode="HTML"
     )
 
-@router.message(Command("cancel_sub"))
+@router.message(Command("my_sub"))
 async def demo_cancel_sub(message: Message):
     await message.answer(
         text="⚙️ Управление подпиской\n\n📊 Информация о подписке:\n• Статус: Активна\n• Следующее списание: (дата окончания подписки)\n• Сумма: 199₽\n\nВыбери действие:",
