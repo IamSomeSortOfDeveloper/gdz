@@ -28,7 +28,7 @@ async def main():
     else:
         print("⚠️ CloudPayments не настроен - проверьте переменные окружения")
 
-    engine = create_async_engine(base_aunt, future=True, echo=True)
+    engine = create_async_engine(base_aunt, future=True, echo=False)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
