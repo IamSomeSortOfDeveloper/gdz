@@ -24,7 +24,7 @@ async def sub_pay_direct(callback: CallbackQuery, database: Database, state: FSM
     user_email = await database.get_user_email(callback.from_user.id)
     
     if not user_email:
-        await callback.message.edit_text(
+        await callback.message.answer(
             text=email_request_text,
             reply_markup=keyboard_email_required(),
             parse_mode="HTML"
@@ -42,14 +42,14 @@ async def sub_pay_direct(callback: CallbackQuery, database: Database, state: FSM
             months=1
         )
         
-        await callback.message.edit_text(
+        await callback.message.answer(
             text=subscription_payment_text,
             reply_markup=url_payment_keyboard(payment_url),
             parse_mode="HTML"
         )
         
     except Exception as e:
-        await callback.message.edit_text(
+        await callback.message.answer(
             text=f"❌ Ошибка создания ссылки на оплату: {str(e)}",
             reply_markup=otmena_pay()
         )
