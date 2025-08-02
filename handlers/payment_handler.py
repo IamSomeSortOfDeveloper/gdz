@@ -1,6 +1,7 @@
 from aiogram.fsm.state import StatesGroup, State
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import Message, CallbackQuery, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 from database.Database import Database
 from aiogram import Router, F
 from config import (
@@ -16,44 +17,61 @@ router = Router()
 class PaymentStates(StatesGroup):
     waiting_email = State()
 
+def subscription_payment_keyboard():
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text="Оплатить", callback_data="request_email_for_payment"))
+    keyboard.add(InlineKeyboardButton(text="Отмена", callback_data="menu_start"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
 @router.callback_query(F.data == "sub_pay")
 async def sub_pay_direct(callback: CallbackQuery, database: Database, state: FSMContext):
     await database.update_state_user(callback.from_user.id, "sub_pay")
     await state.clear()
 
-    user_email = await database.get_user_email(callback.from_user.id)
+    await callback.message.delete()
     
-    if not user_email:
-        await callback.message.answer(
-            text=email_request_text,
-            reply_markup=keyboard_email_required(),
-            parse_mode="HTML"
-        )
-        await state.set_state(PaymentStates.waiting_email)
-        await callback.answer()
-        return
-    
+    await callback.message.answer(
+        text=subscription_payment_text,
+        reply_markup=subscription_payment_keyboard(),
+        parse_mode="HTML"
+    )
+    await callback.answer()
+
+@router.callback_query(F.data == "request_email_for_payment")
+async def request_email_for_payment(callback: CallbackQuery, state: FSMContext):
+    await callback.message.edit_text(
+        text=email_request_text,
+        reply_markup=keyboard_email_required(),
+        parse_mode="HTML"
+    )
+    await state.set_state(PaymentStates.waiting_email)
+    await callback.answer()
+
+@router.callback_query(F.data == "skip_email")
+async def skip_email(callback: CallbackQuery, state: FSMContext):
     try:
         payment_url = await create_subscription_payment_link(
             user_id=str(callback.from_user.id),
-            email=user_email,
+            email=f"user_{callback.from_user.id}@telegram.bot",
             amount=199.0,
             description="Подписка с автопродлением",
             months=1
         )
         
-        await callback.message.answer(
+        await callback.message.edit_text(
             text=subscription_payment_text,
             reply_markup=url_payment_keyboard(payment_url),
             parse_mode="HTML"
         )
         
     except Exception as e:
-        await callback.message.answer(
+        await callback.message.edit_text(
             text=f"❌ Ошибка создания ссылки на оплату: {str(e)}",
             reply_markup=otmena_pay()
         )
     
+    await state.clear()
     await callback.answer()
 
 @router.message(PaymentStates.waiting_email)
