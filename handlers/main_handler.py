@@ -13,11 +13,14 @@ from config import (
     nosub_photo,
     success_pay_photo,
     start_photo,
-    review_text
+    review_text,
+    subscription_payment_text,
+    success_recurring_pay_text
 )
 from keyboards.keyboards import (
     admin_keyboard, keyboard_subpay, keyboard_successpay, 
-    review_keyboard, menu_keyboard
+    review_keyboard, menu_keyboard, url_payment_keyboard,
+    otmena_pay, keyboard_manage_subscription
 )
 import datetime
 import subscribe as sub
@@ -197,3 +200,39 @@ async def successful_payment(message: Message, database: Database):
     await bot.send_photo(
         message.from_user.id, photo=success_pay_photo, caption=success_pay_text, reply_markup=keyboard_successpay()
     )
+
+@router.message(Command("pay"))
+async def demo_pay(message: Message):
+    demo_payment_url = "https://demo.cloudpayments.ru"
+    
+    await message.answer(
+        text=subscription_payment_text,
+        reply_markup=url_payment_keyboard(demo_payment_url),
+        parse_mode="HTML"
+    )
+
+@router.message(Command("cancel_sub"))
+async def demo_cancel_sub(message: Message):
+    await message.answer(
+        text="⚙️ Управление подпиской\n\n📊 Информация о подписке:\n• Статус: Активна\n• Следующее списание: (дата окончания подписки)\n• Сумма: 199₽\n\nВыбери действие:",
+        reply_markup=keyboard_manage_subscription(True),
+        parse_mode="HTML"
+    )
+
+@router.callback_query(F.data == "demo_cancel_success")
+async def demo_cancel_success(callback: CallbackQuery):
+    await callback.message.edit_text(
+        text="❌ Автопродление отключено\n\nПодписка будет действовать до (дата окончания подписки), после чего автоматически не продлится.\nВы можете включить автопродление обратно в любой момент.",
+        reply_markup=keyboard_manage_subscription(False),
+        parse_mode="HTML"
+    )
+    await callback.answer()
+
+@router.callback_query(F.data == "demo_payment_success")
+async def demo_payment_success(callback: CallbackQuery):
+    await callback.message.edit_text(
+        text=success_recurring_pay_text,
+        reply_markup=keyboard_successpay(),
+        parse_mode="HTML"
+    )
+    await callback.answer()

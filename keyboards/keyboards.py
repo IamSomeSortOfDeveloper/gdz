@@ -67,7 +67,10 @@ def keyboard_email_required():
 
 def url_payment_keyboard(url: str):
     keyboard = InlineKeyboardBuilder()
-    keyboard.add(InlineKeyboardButton(text="Оплатить", url=url))
+    if "demo.cloudpayments.ru" in url:
+        keyboard.add(InlineKeyboardButton(text="Оплатить", callback_data="demo_payment_success"))
+    else:
+        keyboard.add(InlineKeyboardButton(text="Оплатить", url=url))
     keyboard.add(InlineKeyboardButton(text="Отмена", callback_data="menu_start"))
     keyboard.adjust(1)
     return keyboard.as_markup()
@@ -76,7 +79,7 @@ def keyboard_manage_subscription(has_recurring: bool = False):
     keyboard = InlineKeyboardBuilder()
     
     if has_recurring:
-        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="cancel_recurring"))
+        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="demo_cancel_success"))
     else:
         keyboard.add(InlineKeyboardButton(text="🔄 Включить автопродление", callback_data="enable_recurring"))
     
