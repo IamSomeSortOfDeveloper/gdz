@@ -7,7 +7,7 @@ from aiogram import Router, F
 from config import (
     bot, email_request_text, success_pay_text, 
     success_recurring_pay_text, subscription_payment_text,
-    subscription_intro_text
+    subscription_intro_text, subscription_payment_link_text
 )
 from keyboards.keyboards import keyboard_email_required, url_payment_keyboard, otmena_pay
 from utils.payment_service import create_subscription_payment_link
@@ -77,7 +77,7 @@ async def skip_email(callback: CallbackQuery, state: FSMContext):
         )
         
         await callback.message.edit_text(
-            text=subscription_payment_text,
+            text=subscription_payment_link_text,
             reply_markup=url_payment_keyboard(payment_url),
             parse_mode="HTML"
         )
@@ -111,7 +111,7 @@ async def process_email(message: Message, state: FSMContext, database: Database)
         )
         
         await message.answer(
-            text=subscription_payment_text,
+            text=subscription_payment_link_text,
             reply_markup=url_payment_keyboard(payment_url),
             parse_mode="HTML"
         )

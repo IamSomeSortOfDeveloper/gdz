@@ -17,7 +17,8 @@ from config import (
     subscription_payment_text,
     success_recurring_pay_text,
     email_request_text,
-    subscription_intro_text
+    subscription_intro_text,
+    subscription_payment_link_text
 )
 from keyboards.keyboards import (
     admin_keyboard, keyboard_subpay, keyboard_successpay, 
@@ -279,7 +280,7 @@ async def demo_email_received(message: Message, state: FSMContext):
     demo_payment_url = "https://demo.cloudpayments.ru"
     
     await message.answer(
-        text=subscription_payment_text,
+        text=subscription_payment_link_text,
         reply_markup=url_payment_keyboard(demo_payment_url),
         parse_mode="HTML"
     )
