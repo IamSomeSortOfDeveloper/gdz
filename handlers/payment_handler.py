@@ -50,7 +50,10 @@ async def sub_pay_direct(callback: CallbackQuery, database: Database, state: FSM
 async def show_subscription_card(callback: CallbackQuery):
    await callback.answer()
    
-   # Сначала отправляем документы группой
+   # Удаляем текущее сообщение
+   await callback.message.delete()
+   
+   # Отправляем документы группой
    documents = [
        InputMediaDocument(
            media="BQACAgIAAxkBAAIHTmiPh0IfyNZRu7HvF_ORsvBI7rRlAAKZdgACUQABeEhCL5_Y_WOKLTYE",
@@ -64,8 +67,8 @@ async def show_subscription_card(callback: CallbackQuery):
    
    await callback.message.answer_media_group(media=documents)
    
-   # Затем редактируем сообщение с текстом и кнопками
-   await callback.message.edit_text(
+   # Отправляем новое сообщение с текстом и кнопками
+   await callback.message.answer(
        text=subscription_payment_text,
        reply_markup=subscription_payment_keyboard(),
        parse_mode="HTML"
