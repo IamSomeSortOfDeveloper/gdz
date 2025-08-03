@@ -1,5 +1,5 @@
 from aiogram.fsm.state import StatesGroup, State
-from aiogram.types import Message, CallbackQuery, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardButton, InputMediaDocument
 from aiogram.fsm.context import FSMContext
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from database.Database import Database
@@ -27,7 +27,7 @@ def subscription_intro_keyboard():
 
 def subscription_payment_keyboard():
     keyboard = InlineKeyboardBuilder()
-    keyboard.add(InlineKeyboardButton(text="Оплатить", callback_data="request_email_for_payment"))
+    keyboard.add(InlineKeyboardButton(text="Оплатить", callback_data="skip_email"))
     keyboard.add(InlineKeyboardButton(text="Отмена", callback_data="menu_start"))
     keyboard.adjust(1)
     return keyboard.as_markup()
@@ -48,12 +48,28 @@ async def sub_pay_direct(callback: CallbackQuery, database: Database, state: FSM
 
 @router.callback_query(F.data == "show_subscription_card")
 async def show_subscription_card(callback: CallbackQuery):
-    await callback.message.edit_text(
-        text=subscription_payment_text,
-        reply_markup=subscription_payment_keyboard(),
-        parse_mode="HTML"
-    )
-    await callback.answer()
+   await callback.answer()
+   
+   # Сначала отправляем документы группой
+   documents = [
+       InputMediaDocument(
+           media="BQACAgIAAxkBAAIHTmiPh0IfyNZRu7HvF_ORsvBI7rRlAAKZdgACUQABeEhCL5_Y_WOKLTYE",
+           caption="Оферта (пользовательское соглашение)"
+       ),
+       InputMediaDocument(
+           media="BQACAgIAAxkBAAIHUGiPh02NyM9JMy9jXHsp5-iQlc1EAAKbdgACUQABeEiH62kmFMeOnjYE",
+           caption="Политика обработки персональных данных"
+       )
+   ]
+   
+   await callback.message.answer_media_group(media=documents)
+   
+   # Затем редактируем сообщение с текстом и кнопками
+   await callback.message.edit_text(
+       text=subscription_payment_text,
+       reply_markup=subscription_payment_keyboard(),
+       parse_mode="HTML"
+   )
 
 @router.callback_query(F.data == "request_email_for_payment")
 async def request_email_for_payment(callback: CallbackQuery, state: FSMContext):
@@ -70,7 +86,6 @@ async def skip_email(callback: CallbackQuery, state: FSMContext):
     try:
         payment_url = await create_subscription_payment_link(
             user_id=str(callback.from_user.id),
-            email=f"user_{callback.from_user.id}@telegram.bot",
             amount=199.0,
             description="Подписка с автопродлением",
             months=1

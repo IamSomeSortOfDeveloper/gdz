@@ -75,11 +75,10 @@ def verify_webhook_signature(data: bytes, signature: str) -> bool:
         print(f"Ошибка проверки подписи: {e}")
         return False
 
-async def create_subscription_payment_link(user_id: str, email: str, amount: float, description: str, months: int) -> str:
+async def create_subscription_payment_link(user_id: str, amount: float, description: str, months: int) -> str:
     order_data = OrderCreateRequest(
         Amount=amount,
         Description=description,
-        Email=email,
         AccountId=user_id,
         SendEmail=True,
         RequireConfirmation=False,
