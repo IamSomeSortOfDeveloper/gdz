@@ -234,11 +234,9 @@ async def demo_show_subscription_card(callback: CallbackQuery):
    documents = [
        InputMediaDocument(
            media="BQACAgIAAxkBAAIHTmiPh0IfyNZRu7HvF_ORsvBI7rRlAAKZdgACUQABeEhCL5_Y_WOKLTYE",
-           caption="Оферта (пользовательское соглашение)"
        ),
        InputMediaDocument(
            media="BQACAgIAAxkBAAIHUGiPh02NyM9JMy9jXHsp5-iQlc1EAAKbdgACUQABeEiH62kmFMeOnjYE",
-           caption="Политика обработки персональных данных"
        )
    ]
    
