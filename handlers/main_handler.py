@@ -225,38 +225,39 @@ async def demo_pay(message: Message, state: FSMContext):
 
 @router.callback_query(F.data == "demo_show_subscription_card")
 async def demo_show_subscription_card(callback: CallbackQuery):
-   await callback.answer()
-   
-   # Удаляем текущее сообщение
-   await callback.message.delete()
-   
-   # Отправляем документы группой
-   documents = [
-       InputMediaDocument(
-           media="BQACAgIAAxkBAAIHTmiPh0IfyNZRu7HvF_ORsvBI7rRlAAKZdgACUQABeEhCL5_Y_WOKLTYE",
-       ),
-       InputMediaDocument(
-           media="BQACAgIAAxkBAAIHUGiPh02NyM9JMy9jXHsp5-iQlc1EAAKbdgACUQABeEiH62kmFMeOnjYE",
-       )
-   ]
-   
-   await callback.message.answer_media_group(media=documents)
-   
-   # Отправляем новое сообщение с текстом и кнопками
-   await callback.message.answer(
-       text=subscription_payment_text,
-       reply_markup=demo_payment_keyboard(),
-       parse_mode="HTML"
-   )
+    await callback.answer()
+    
+    # Удаляем текущее сообщение
+    await callback.message.delete()
+    
+    # Отправляем документы группой
+    documents = [
+        InputMediaDocument(
+            media="BQACAgIAAxkBAAIHTmiPh0IfyNZRu7HvF_ORsvBI7rRlAAKZdgACUQABeEhCL5_Y_WOKLTYE",
+        ),
+        InputMediaDocument(
+            media="BQACAgIAAxkBAAIHUGiPh02NyM9JMy9jXHsp5-iQlc1EAAKbdgACUQABeEiH62kmFMeOnjYE",
+        )
+    ]
+    
+    await callback.message.answer_media_group(media=documents)
+    
+    # Отправляем новое сообщение с текстом и кнопками
+    await callback.message.answer(
+        text=subscription_payment_text,
+        reply_markup=demo_payment_keyboard(),
+        parse_mode="HTML"
+    )
 
 @router.callback_query(F.data == "demo_request_email")
 async def demo_request_email(callback: CallbackQuery, state: FSMContext):
+    demo_payment_url = "https://demo.cloudpayments.ru"
+    
     await callback.message.edit_text(
-        text=email_request_text,
-        reply_markup=keyboard_email_required(),
+        text=subscription_payment_link_text,
+        reply_markup=url_payment_keyboard(demo_payment_url),
         parse_mode="HTML"
     )
-    await state.set_state(Dialog.demo_email_wait)
     await callback.answer()
 
 @router.message(Command("my_sub"))
