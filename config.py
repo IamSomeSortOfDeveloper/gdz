@@ -2,6 +2,7 @@ from aiogram.types import FSInputFile
 from dotenv import load_dotenv, find_dotenv
 from aiogram import Bot, Dispatcher
 from openai import AsyncOpenAI
+import httpx
 import os
 
 load_dotenv(find_dotenv())
@@ -9,6 +10,7 @@ load_dotenv(find_dotenv())
 base_aunt = os.getenv('DATABASE_AUTH')
 bot = Bot(os.getenv('TOKEN'))
 dp = Dispatcher()
+proxy= os.getenv('PROXY')
 openai_key = os.getenv('OPEN_AI_KEY')
 
 cloudpayments_public_id = os.getenv('CLOUDPAYMENTS_PUBLIC_ID')
@@ -22,7 +24,8 @@ nosub_photo = FSInputFile('pay_photo.jpg')
 success_pay_photo = FSInputFile('success_pay_photo.jpg')
 
 client = AsyncOpenAI(
-    api_key=openai_key
+    api_key=openai_key,
+    http_client=httpx.AsyncClient(proxy=proxy)
 )
 
 promt_ai_text = '''
