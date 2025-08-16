@@ -365,7 +365,7 @@ async def dialog_li_nofree(message: Message, database: Database, state: FSMConte
                     await gdz_ai_text(
                         database, message.from_user.id, message.text, message.message_id + 1, zapros_count - 1, "user"
                     )
-                await state.set_state(Dialog.dialog_xuyana)
+                await state.set_state(Dialog.dialog_xuyna)
                 await database.update_zapros_count(message.from_user.id, zapros_count - 1)
             else:
                 await database.update_state_user(message.from_user.id, "nosub")
