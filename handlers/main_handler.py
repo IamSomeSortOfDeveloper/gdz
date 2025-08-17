@@ -1,3 +1,4 @@
+import time
 from aiogram.fsm.state import StatesGroup, State
 from aiogram.types import Message, CallbackQuery, PreCheckoutQuery, InputMediaDocument
 from aiogram.fsm.context import FSMContext
@@ -261,10 +262,70 @@ async def demo_request_email(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 @router.message(Command("my_sub"))
-async def demo_cancel_sub(message: Message):
+async def my_subscription(message: Message, database: Database):
+    """Показать информацию о подписке пользователя"""
+    from keyboards.keyboards import keyboard_subpay
+    
+    subscription = await database.get_user_subscription(message.from_user.id)
+    
+    if not subscription:
+        await message.answer(
+            text="❌ У вас нет активной подписки\n\nОформите подписку для неограниченного доступа к решениям!",
+            reply_markup=keyboard_subpay()
+        )
+        return
+    
+    # Проверяем активность подписки
+    current_time = int(time.time())
+    is_active = subscription.time_sub > current_time
+    
+    if not is_active:
+        await message.answer(
+            text="⏰ Ваша подписка истекла\n\nОбновите подписку для продолжения использования бота!",
+            reply_markup=keyboard_subpay()
+        )
+        return
+    
+    end_date = datetime.fromtimestamp(subscription.time_sub).strftime("%d.%m.%Y в %H:%M")
+    
+    if subscription.is_recurring:
+        # Автопродление включено
+        text = f"""⚙️ Управление подпиской
+
+📊 Информация о подписке:
+• Статус: ✅ Активна
+• Действует до: {end_date}
+• Автопродление: 🔄 Включено
+• Сумма: 199₽
+
+Подписка будет автоматически продлеваться каждый месяц."""
+        
+        keyboard = InlineKeyboardBuilder()
+        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="cancel_recurring"))
+        keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
+        keyboard.adjust(1)
+        
+    else:
+        # Автопродление выключено
+        text = f"""⚙️ Управление подпиской
+
+📊 Информация о подписке:
+• Статус: ✅ Активна
+• Действует до: {end_date}
+• Автопродление: ❌ Отключено
+• Сумма: 199₽
+
+⚠️ После окончания подписка не продлится автоматически.
+Для продления используйте команду /pay"""
+        
+        keyboard = InlineKeyboardBuilder()
+        keyboard.add(InlineKeyboardButton(text="💳 Продлить подписку", callback_data="sub_pay"))
+        keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
+        keyboard.adjust(1)
+    
     await message.answer(
-        text="⚙️ Управление подпиской\n\n📊 Информация о подписке:\n• Статус: Активна\n• Следующее списание: 15.09.2025\n• Сумма: 199₽\n\nВыбери действие:",
-        reply_markup=keyboard_manage_subscription(True),
+        text=text,
+        reply_markup=keyboard.as_markup(),
         parse_mode="HTML"
     )
 

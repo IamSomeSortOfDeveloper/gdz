@@ -82,14 +82,18 @@ def demo_payment_keyboard():
     keyboard.adjust(1)
     return keyboard.as_markup()
 
-def keyboard_manage_subscription(has_recurring: bool = False):
+def keyboard_subscription_active_with_recurring():
+    """Клавиатура для активной подписки с автопродлением"""
     keyboard = InlineKeyboardBuilder()
-    
-    if has_recurring:
-        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="cancel_recurring"))
-    else:
-        keyboard.add(InlineKeyboardButton(text="🔄 Включить автопродление", callback_data="enable_recurring"))
-    
+    keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="cancel_recurring"))
+    keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
+def keyboard_subscription_active_no_recurring():
+    """Клавиатура для активной подписки без автопродления"""
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text="💳 Продлить подписку", callback_data="sub_pay"))
     keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
     keyboard.adjust(1)
     return keyboard.as_markup()

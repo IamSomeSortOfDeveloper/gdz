@@ -1,11 +1,12 @@
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, InlineKeyboardButton
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 from database.Database import Database
 from aiogram import Router, F
 from config import (
     bot, manage_subscription_text, subscription_cancelled_text, 
     subscription_activated_text
 )
-from keyboards.keyboards import keyboard_subpay, keyboard_manage_subscription, otmena_pay, url_payment_keyboard
+from keyboards.keyboards import keyboard_subpay, keyboard_subscription_active_with_recurring, otmena_pay, url_payment_keyboard
 from utils.payment_service import (
     cancel_subscription,
     create_subscription_payment_link
@@ -26,13 +27,46 @@ async def manage_subscription(callback: CallbackQuery, database: Database):
         await callback.answer()
         return
     
-    next_payment = datetime.fromtimestamp(subscription.time_sub).strftime("%d.%m.%Y")
+    end_date = datetime.fromtimestamp(subscription.time_sub).strftime("%d.%m.%Y в %H:%M")
     
-    text = manage_subscription_text.format(next_payment=next_payment)
+    if subscription.is_recurring:
+        # Автопродление включено
+        text = f"""⚙️ Управление подпиской
+
+📊 Информация о подписке:
+• Статус: ✅ Активна
+• Действует до: {end_date}
+• Автопродление: 🔄 Включено
+• Сумма: 199₽
+
+Подписка будет автоматически продлеваться каждый месяц."""
+        
+        keyboard = InlineKeyboardBuilder()
+        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="cancel_recurring"))
+        keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
+        keyboard.adjust(1)
+        
+    else:
+        # Автопродление выключено
+        text = f"""⚙️ Управление подпиской
+
+📊 Информация о подписке:
+• Статус: ✅ Активна
+• Действует до: {end_date}
+• Автопродление: ❌ Отключено
+• Сумма: 199₽
+
+⚠️ После окончания подписка не продлится автоматически.
+Для продления используйте команду /pay"""
+        
+        keyboard = InlineKeyboardBuilder()
+        keyboard.add(InlineKeyboardButton(text="💳 Продлить подписку", callback_data="sub_pay"))
+        keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
+        keyboard.adjust(1)
     
     await callback.message.edit_text(
         text=text,
-        reply_markup=keyboard_manage_subscription(subscription.is_recurring),
+        reply_markup=keyboard.as_markup(),
         parse_mode="HTML"
     )
     await callback.answer()
@@ -57,62 +91,42 @@ async def cancel_recurring(callback: CallbackQuery, database: Database):
         if result.get("Success"):
             await database.cancel_user_subscription(callback.from_user.id)
             
-            end_date = datetime.fromtimestamp(subscription.time_sub).strftime("%d.%m.%Y")
+            end_date = datetime.fromtimestamp(subscription.time_sub).strftime("%d.%m.%Y в %H:%M")
+            
+            text = f"""⚙️ Управление подпиской
+
+📊 Информация о подписке:
+• Статус: ✅ Активна
+• Действует до: {end_date}
+• Автопродление: ❌ Отключено
+• Сумма: 199₽
+
+✅ Автопродление успешно отменено!
+
+⚠️ После окончания подписка не продлится автоматически.
+Для продления используйте команду /pay"""
+            
+            keyboard = InlineKeyboardBuilder()
+            keyboard.add(InlineKeyboardButton(text="💳 Продлить подписку", callback_data="sub_pay"))
+            keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
+            keyboard.adjust(1)
             
             await callback.message.edit_text(
-                text=f"❌ Автопродление отключено\n\nПодписка будет действовать до {end_date}",
-                reply_markup=keyboard_manage_subscription(False),
+                text=text,
+                reply_markup=keyboard.as_markup(),
                 parse_mode="HTML"
             )
         else:
             await callback.message.edit_text(
-                text=f"❌ Ошибка: {result.get('Message')}",
-                reply_markup=keyboard_manage_subscription(True)
+                text=f"❌ Ошибка отмены автопродления:\n{result.get('Message')}\n\nПопробуйте позже.",
+                reply_markup=keyboard_subscription_active_with_recurring()
             )
             
     except Exception as e:
         await callback.message.edit_text(
-            text=f"❌ Ошибка: {str(e)}",
-            reply_markup=keyboard_manage_subscription(True)
+            text=f"❌ Техническая ошибка: {str(e)}\n\nПопробуйте позже.",
+            reply_markup=keyboard_subscription_active_with_recurring()
         )
     
     await callback.answer()
     
-
-@router.callback_query(F.data == "enable_recurring")
-async def enable_recurring(callback: CallbackQuery, database: Database):
-    user_email = await database.get_user_email(callback.from_user.id)
-    
-    if not user_email:
-        user_email = f"user_{callback.from_user.id}@telegram.bot"
-    
-    try:
-        payment_url = await create_subscription_payment_link(
-            user_id=str(callback.from_user.id),
-            email=user_email,
-            amount=199.0,
-            description="Включение автопродления подписки",
-            months=1
-        )
-        
-        await callback.message.edit_text(
-            text="🔄 Включить автопродление\n\nНажмите кнопку для настройки автопродления:",
-            reply_markup=url_payment_keyboard(payment_url),
-            parse_mode="HTML"
-        )
-        
-    except Exception as e:
-        await callback.message.edit_text(
-            text=f"❌ Ошибка: {str(e)}",
-            reply_markup=keyboard_manage_subscription(False)
-        )
-    
-    await callback.answer()
-
-@router.callback_query(F.data == "payment_history")
-async def payment_history(callback: CallbackQuery, database: Database):
-    await callback.message.edit_text(
-        text="📊 История платежей будет доступна в следующих обновлениях",
-        reply_markup=keyboard_manage_subscription(False)
-    )
-    await callback.answer()
