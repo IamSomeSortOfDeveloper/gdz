@@ -8,7 +8,6 @@ from config import bot, dp, base_aunt, cloudpayments_public_id, cloudpayments_ap
 from utils.payment_service import init_cloudpayments
 import asyncio
 import logging
-import asyncpg
 import uvicorn
 from threading import Thread
 from aiogram.types import BotCommand
@@ -22,6 +21,7 @@ async def main():
         BotCommand(command='pay', description='Купить подписку'),
         BotCommand(command='my_sub', description='Моя подписка')
     ])
+    
     if cloudpayments_public_id and cloudpayments_api_secret:
         init_cloudpayments(cloudpayments_public_id, cloudpayments_api_secret)
         print("✅ CloudPayments инициализирован")
@@ -44,7 +44,7 @@ async def main():
     dp.include_router(router=subscription_handlers.router)
 
     if cloudpayments_public_id and cloudpayments_api_secret:
-        webhook_app = create_webhook_app(database)
+        webhook_app = create_webhook_app(base_aunt)
         webhook_thread = Thread(target=start_webhook_server, args=(webhook_app,), daemon=True)
         webhook_thread.start()
         print("🚀 Webhook сервер запущен на порту 8000")

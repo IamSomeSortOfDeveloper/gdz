@@ -2,6 +2,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import json
 from typing import Dict, Any
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from database.Database import Database
 
 from utils.payment_service import (
     verify_webhook_signature,
@@ -10,8 +12,11 @@ from utils.payment_service import (
     process_payment_fail
 )
 
-def create_webhook_app(database):
+def create_webhook_app(database_url: str):
     app = FastAPI()
+    
+    engine = create_async_engine(database_url, future=True, echo=False)
+    async_session = async_sessionmaker(engine, expire_on_commit=False)
 
     @app.get('/')
     async def webhook_health():
@@ -19,16 +24,9 @@ def create_webhook_app(database):
 
     @app.post('/cloudpayments/notification')
     async def payment_notification(request: Request):
-        """
-        Pay уведомление - отправляется после успешной оплаты
-        """
         try:
-            # Получаем raw body для проверки подписи
             body = await request.body()
             
-            # CloudPayments отправляет два заголовка:
-            # Content-HMAC - из URL encoded параметров  
-            # X-Content-HMAC - из URL decoded параметров
             content_hmac = request.headers.get('Content-HMAC', '')
             x_content_hmac = request.headers.get('X-Content-HMAC', '')
             
@@ -37,7 +35,6 @@ def create_webhook_app(database):
             print(f"X-Content-HMAC: {x_content_hmac}")
             print(f"Body: {body.decode('utf-8', errors='ignore')}")
             
-            # Проверяем подпись - пробуем оба варианта
             signature_valid = False
             if content_hmac:
                 signature_valid = verify_webhook_signature(body, content_hmac)
@@ -60,7 +57,9 @@ def create_webhook_app(database):
             
             print(f"Parsed data: {raw_data}")
             
-            result = await process_payment_notification(raw_data, database)
+            async with async_session() as session:
+                database = Database(session)
+                result = await process_payment_notification(raw_data, database)
             
             print(f"Processing result: {result}")
             
@@ -78,9 +77,6 @@ def create_webhook_app(database):
 
     @app.post('/cloudpayments/check')
     async def payment_check(request: Request):
-        """
-        Check уведомление - отправляется перед проведением платежа для проверки
-        """
         try:
             body = await request.body()
             signature = request.headers.get('Content-HMAC') or request.headers.get('X-Content-HMAC', '')
@@ -102,7 +98,9 @@ def create_webhook_app(database):
             
             print(f"Check for AccountId: {account_id}, Amount: {amount}")
             
-            result = await process_payment_check(account_id, amount, database)
+            async with async_session() as session:
+                database = Database(session)
+                result = await process_payment_check(account_id, amount, database)
             
             return JSONResponse(content=result)
                 
@@ -115,9 +113,6 @@ def create_webhook_app(database):
 
     @app.post('/cloudpayments/fail')
     async def payment_fail(request: Request):
-        """
-        Fail уведомление - отправляется при неуспешной оплате
-        """
         try:
             body = await request.body()
             signature = request.headers.get('Content-HMAC') or request.headers.get('X-Content-HMAC', '')
@@ -136,7 +131,9 @@ def create_webhook_app(database):
             form_data = await request.form()
             raw_data = dict(form_data)
             
-            result = await process_payment_fail(raw_data, database)
+            async with async_session() as session:
+                database = Database(session)
+                result = await process_payment_fail(raw_data, database)
             
             return JSONResponse(content=result)
             
