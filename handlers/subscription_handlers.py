@@ -4,7 +4,7 @@ from database.Database import Database
 from aiogram import Router, F
 from config import (
     bot, manage_subscription_text, subscription_cancelled_text, 
-    subscription_activated_text
+    subscription_activated_text, price_sub
 )
 from keyboards.keyboards import keyboard_subpay, keyboard_subscription_active_with_recurring, otmena_pay, url_payment_keyboard
 from utils.payment_service import (
@@ -37,7 +37,7 @@ async def manage_subscription(callback: CallbackQuery, database: Database):
 • Статус: ✅ Активна
 • Действует до: {end_date}
 • Автопродление: 🔄 Включено
-• Сумма: 199₽
+• Сумма: {price_sub}₽
 
 Подписка будет автоматически продлеваться каждый месяц."""
         
@@ -54,7 +54,7 @@ async def manage_subscription(callback: CallbackQuery, database: Database):
 • Статус: ✅ Активна
 • Действует до: {end_date}
 • Автопродление: ❌ Отключено
-• Сумма: 199₽
+• Сумма: {price_sub}₽
 
 ⚠️ После окончания подписка не продлится автоматически.
 Для продления используйте команду /pay"""
@@ -99,7 +99,7 @@ async def cancel_recurring(callback: CallbackQuery, database: Database):
 • Статус: ✅ Активна
 • Действует до: {end_date}
 • Автопродление: ❌ Отключено
-• Сумма: 199₽
+• Сумма: {price_sub}₽
 
 ✅ Автопродление успешно отменено!
 

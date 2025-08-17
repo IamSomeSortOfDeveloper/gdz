@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from database.Database import Database
 from aiogram import Bot
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from config import price_sub
 from aiogram.types import InlineKeyboardButton
 import os
 
@@ -72,10 +73,10 @@ def create_webhook_app(database_url: str):
                 if result.get('code') == 0 and raw_data.get('Status') == 'Completed':
                     user_id = int(raw_data.get('AccountId'))
                     
-                    success_text = """✅ Подписка с автопродлением активна! 🎉
+                    success_text = f"""✅ Подписка с автопродлением активна! 🎉
 
 🔄 Автопродление включено - подписка будет продлеваться автоматически
-💳 Списание: 199₽ каждый месяц
+💳 Списание: {price_sub}₽ каждый месяц
 ⚙️ Управление подпиской доступно в меню
 
 📸 Отправляй задания без ограничений!"""

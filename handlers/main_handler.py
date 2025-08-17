@@ -19,7 +19,8 @@ from config import (
     success_recurring_pay_text,
     email_request_text,
     subscription_intro_text,
-    subscription_payment_link_text
+    subscription_payment_link_text,
+    price_sub
 )
 from keyboards.keyboards import (
     admin_keyboard, keyboard_subpay, keyboard_successpay, 
@@ -270,7 +271,7 @@ async def smart_pay_command(message: Message, database: Database, state: FSMCont
 
 Действует до: {end_date}
 Автопродление: включено
-Сумма: 199₽
+Сумма: {price_sub}₽
 
 Подписка будет продлеваться автоматически."""
         
@@ -285,7 +286,7 @@ async def smart_pay_command(message: Message, database: Database, state: FSMCont
 
 Действует до: {end_date}
 Автопродление: отключено
-Сумма: 199₽
+Сумма: {price_sub}₽
 
 После окончания подписка не продлится автоматически."""
         
@@ -375,7 +376,7 @@ async def my_subscription(message: Message, database: Database):
 • Статус: ✅ Активна
 • Действует до: {end_date}
 • Автопродление: 🔄 Включено
-• Сумма: 199₽
+• Сумма: {price_sub}₽
 
 Подписка будет автоматически продлеваться каждый месяц."""
         
@@ -392,7 +393,7 @@ async def my_subscription(message: Message, database: Database):
 • Статус: ✅ Активна
 • Действует до: {end_date}
 • Автопродление: ❌ Отключено
-• Сумма: 199₽
+• Сумма: {price_sub}₽
 
 ⚠️ После окончания подписка не продлится автоматически.
 Для продления используйте команду /pay"""

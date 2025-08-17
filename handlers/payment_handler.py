@@ -121,7 +121,7 @@ async def process_email(message: Message, state: FSMContext, database: Database)
         payment_url = await create_subscription_payment_link(
             user_id=str(message.from_user.id),
             email=message.text,
-            amount=199.0,
+            amount=price_sub,
             description="Подписка с автопродлением",
             months=1
         )
