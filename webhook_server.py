@@ -4,6 +4,10 @@ import json
 from typing import Dict, Any
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from database.Database import Database
+from aiogram import Bot
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.types import InlineKeyboardButton
+import os
 
 from utils.payment_service import (
     verify_webhook_signature,
@@ -17,6 +21,9 @@ def create_webhook_app(database_url: str):
     
     engine = create_async_engine(database_url, future=True, echo=False)
     async_session = async_sessionmaker(engine, expire_on_commit=False)
+    
+    # Создаем экземпляр бота для webhook
+    webhook_bot = Bot(token=os.getenv('TOKEN'))
 
     @app.get('/')
     async def webhook_health():
@@ -60,6 +67,32 @@ def create_webhook_app(database_url: str):
             async with async_session() as session:
                 database = Database(session)
                 result = await process_payment_notification(raw_data, database)
+                
+                # Отправляем уведомление пользователю при успешном платеже
+                if result.get('code') == 0 and raw_data.get('Status') == 'Completed':
+                    user_id = int(raw_data.get('AccountId'))
+                    
+                    success_text = """✅ Подписка с автопродлением активна! 🎉
+
+🔄 Автопродление включено - подписка будет продлеваться автоматически
+💳 Списание: 199₽ каждый месяц
+⚙️ Управление подпиской доступно в меню
+
+📸 Отправляй задания без ограничений!"""
+                    
+                    keyboard = InlineKeyboardBuilder()
+                    keyboard.add(InlineKeyboardButton(text="✏️ Отправить задание", callback_data="new_zadanie"))
+                    
+                    try:
+                        await webhook_bot.send_message(
+                            chat_id=user_id,
+                            text=success_text,
+                            reply_markup=keyboard.as_markup(),
+                            parse_mode="HTML"
+                        )
+                        print(f"✅ Уведомление отправлено пользователю {user_id}")
+                    except Exception as e:
+                        print(f"❌ Ошибка отправки уведомления: {e}")
             
             print(f"Processing result: {result}")
             
@@ -134,6 +167,21 @@ def create_webhook_app(database_url: str):
             async with async_session() as session:
                 database = Database(session)
                 result = await process_payment_fail(raw_data, database)
+                
+                # Отправляем уведомление о неудачном платеже
+                if result.get('code') == 0:
+                    user_id = int(raw_data.get('AccountId'))
+                    fail_text = "❌ Платеж не прошел. Попробуйте еще раз или обратитесь в поддержку."
+                    
+                    try:
+                        await webhook_bot.send_message(
+                            chat_id=user_id,
+                            text=fail_text,
+                            parse_mode="HTML"
+                        )
+                        print(f"✅ Уведомление о неудачном платеже отправлено пользователю {user_id}")
+                    except Exception as e:
+                        print(f"❌ Ошибка отправки уведомления: {e}")
             
             return JSONResponse(content=result)
             

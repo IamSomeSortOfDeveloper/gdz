@@ -353,3 +353,18 @@ class Database:
         for otvet in otvet_db:
             return otvet
     # ------------------------------------------------------------------------------------------------------------------------------
+    async def get_user_subscription(self, user_id: int):
+        zapros = select(Subscribe).where(Subscribe.user_id == user_id)
+        employee = await self.session.execute(zapros)
+        result = employee.fetchone()
+        if result:
+            return result[0]
+        return None
+
+    async def cancel_user_subscription(self, user_id: int):
+        zapros = update(Subscribe).where(Subscribe.user_id == user_id).values(
+            is_recurring=False,
+            updated_at=datetime.utcnow()
+        )
+        await self.session.execute(zapros)
+        await self.session.commit()

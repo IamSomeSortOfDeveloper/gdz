@@ -86,7 +86,9 @@ def keyboard_manage_subscription(has_recurring: bool = False):
     keyboard = InlineKeyboardBuilder()
     
     if has_recurring:
-        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="demo_cancel_success"))
+        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="cancel_recurring"))
+    else:
+        keyboard.add(InlineKeyboardButton(text="🔄 Включить автопродление", callback_data="enable_recurring"))
     
     keyboard.add(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu_start"))
     keyboard.adjust(1)

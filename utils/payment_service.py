@@ -118,8 +118,13 @@ async def create_payment_order(order_data: OrderCreateRequest) -> Dict[str, Any]
             return {"Success": False, "Message": f'{await response.json()}'}
 
 async def cancel_subscription(subscription_id: str) -> Dict[str, Any]:
+    if not config:
+        return {"Success": False, "Message": "CloudPayments не инициализирован"}
+        
     async with httpx.AsyncClient() as client:
         try:
+            print(f"🔄 Отменяем подписку {subscription_id}")
+            
             response = await client.post(
                 f"{config.BASE_URL}/subscriptions/cancel",
                 headers={
@@ -130,32 +135,24 @@ async def cancel_subscription(subscription_id: str) -> Dict[str, Any]:
                 timeout=30
             )
             
+            print(f"📋 HTTP статус: {response.status_code}")
+            print(f"📋 Ответ: {response.text}")
+            
             if response.status_code != 200:
-                return {
-                    "Success": False, 
-                    "Message": f"HTTP {response.status_code}: {response.text}"
-                }
+                return {"Success": False, "Message": f"HTTP {response.status_code}"}
             
-            if not response.text.strip():
-                return {
-                    "Success": False,
-                    "Message": "Пустой ответ от CloudPayments"
-                }
+            result = response.json()
+            print(f"📋 JSON ответ: {result}")
             
-            try:
-                result = response.json()
-                return result
-            except Exception as json_error:
-                return {
-                    "Success": False,
-                    "Message": f"Ошибка парсинга ответа: {response.text}"
-                }
+            if result.get("Success") is True:
+                return {"Success": True, "Message": "Подписка отменена"}
+            else:
+                return {"Success": False, "Message": result.get("Message", "Ошибка CloudPayments")}
                 
-        except httpx.TimeoutException:
-            return {"Success": False, "Message": "Таймаут запроса к CloudPayments"}
-            
         except Exception as e:
+            print(f"❌ Ошибка: {e}")
             return {"Success": False, "Message": f"Ошибка запроса: {str(e)}"}
+        
 
 async def process_payment_notification(raw_data: Dict[str, Any], database) -> Dict[str, Any]:
     try:

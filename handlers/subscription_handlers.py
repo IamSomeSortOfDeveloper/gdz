@@ -49,6 +49,8 @@ async def cancel_recurring(callback: CallbackQuery, database: Database):
         await callback.answer()
         return
     
+    await callback.message.edit_text("⏳ Отменяем автопродление...")
+    
     try:
         result = await cancel_subscription(subscription.subscription_id)
         
@@ -58,13 +60,13 @@ async def cancel_recurring(callback: CallbackQuery, database: Database):
             end_date = datetime.fromtimestamp(subscription.time_sub).strftime("%d.%m.%Y")
             
             await callback.message.edit_text(
-                text=subscription_cancelled_text.format(end_date=end_date),
+                text=f"❌ Автопродление отключено\n\nПодписка будет действовать до {end_date}",
                 reply_markup=keyboard_manage_subscription(False),
                 parse_mode="HTML"
             )
         else:
             await callback.message.edit_text(
-                text=f"❌ Ошибка отмены подписки: {result.get('Message', 'Неизвестная ошибка')}",
+                text=f"❌ Ошибка: {result.get('Message')}",
                 reply_markup=keyboard_manage_subscription(True)
             )
             
@@ -75,6 +77,7 @@ async def cancel_recurring(callback: CallbackQuery, database: Database):
         )
     
     await callback.answer()
+    
 
 @router.callback_query(F.data == "enable_recurring")
 async def enable_recurring(callback: CallbackQuery, database: Database):
