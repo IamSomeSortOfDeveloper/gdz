@@ -29,7 +29,7 @@ from keyboards.keyboards import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import InlineKeyboardButton
-import datetime
+from datetime import datetime
 import subscribe as sub
 import asyncio
 
@@ -58,16 +58,16 @@ async def start(message: Message, database: Database, state: FSMContext):
             "<b>🎯 Общая статистика</b>\n\n"
             f"👤 <b>Всего пользователей</b>: <i>{await database.get_all_user()} чел.</i>\n"
             f"💵 <b>Всего подписок</b>: <i>{await database.get_all_subscribe()} шт.</i>\n\n"
-            f'<i>Актуальные данные на <b>{datetime.datetime.now().strftime("%H:%M %d.%m.%Y")}</b></i>',
+            f'<i>Актуальные данные на <b>{datetime.now().strftime("%H:%M %d.%m.%Y")}</b></i>',
             reply_markup=admin_keyboard(),
             parse_mode="HTML",
         )
     else:
         if await database.user_exists(message.from_user.id) == False:
             if message.text[7:] != "":
-                await database.add_user(message.from_user.id, message.text[7:], datetime.datetime.now().day)
+                await database.add_user(message.from_user.id, message.text[7:], datetime.now().day)
             else:
-                await database.add_user(message.from_user.id, None, datetime.datetime.now().day)
+                await database.add_user(message.from_user.id, None, datetime.now().day)
 
             await database.update_state_user(message.from_user.id, "start")
             await bot.send_photo(message.from_user.id, photo=start_photo, caption=start_message)
@@ -134,7 +134,7 @@ async def menu_start(callback: CallbackQuery, database: Database, state: FSMCont
     else:
         zapros_count = await database.get_zapros_count(callback.from_user.id)
         free_day = await database.get_free_day(callback.from_user.id)
-        if free_day > datetime.datetime.now().day:
+        if free_day > datetime.now().day:
             if zapros_count != 0:
                 await database.update_state_user(callback.from_user.id, "dialog")
                 await callback.message.edit_text("Отправьте фото или текс задания")
@@ -265,6 +265,9 @@ async def demo_request_email(callback: CallbackQuery, state: FSMContext):
 async def my_subscription(message: Message, database: Database):
     """Показать информацию о подписке пользователя"""
     from keyboards.keyboards import keyboard_subpay
+    from aiogram.utils.keyboard import InlineKeyboardBuilder
+    from aiogram.types import InlineKeyboardButton
+    import time
     
     subscription = await database.get_user_subscription(message.from_user.id)
     
