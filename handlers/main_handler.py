@@ -41,6 +41,13 @@ class Dialog(StatesGroup):
     review_state = State()
     demo_email_wait = State()
 
+def subscription_intro_keyboard():
+    keyboard = InlineKeyboardBuilder()
+    keyboard.add(InlineKeyboardButton(text="199 RUB 30 дней", callback_data="show_subscription_card"))
+    keyboard.add(InlineKeyboardButton(text="Отмена", callback_data="menu_start"))
+    keyboard.adjust(1)
+    return keyboard.as_markup()
+
 @router.message(Command("start"))
 async def start(message: Message, database: Database, state: FSMContext):
     await state.clear()
@@ -216,11 +223,80 @@ def demo_subscription_intro_keyboard():
     keyboard.adjust(1)
     return keyboard.as_markup()
 
+
 @router.message(Command("pay"))
-async def demo_pay(message: Message, state: FSMContext):
+async def smart_pay_command(message: Message, database: Database, state: FSMContext):
+    """Умная команда оплаты с проверкой статуса подписки"""
+    from aiogram.utils.keyboard import InlineKeyboardBuilder
+    from aiogram.types import InlineKeyboardButton
+    from keyboards.keyboards import keyboard_subpay
+    import time
+    
+    await state.clear()
+    
+    # Проверяем есть ли подписка у пользователя
+    subscription = await database.get_user_subscription(message.from_user.id)
+    
+    if not subscription:
+        # Нет подписки - предлагаем оформить
+        await database.update_state_user(message.from_user.id, "sub_pay")
+        await message.answer(
+            text="❌ У вас нет активной подписки\n\nОформите подписку для неограниченного доступа к решениям.",
+            reply_markup=subscription_intro_keyboard(),
+            parse_mode="HTML"
+        )
+        return
+    
+    # Проверяем активность подписки
+    current_time = int(time.time())
+    is_active = subscription.time_sub > current_time
+    
+    if not is_active:
+        # Подписка истекла - предлагаем продлить
+        await database.update_state_user(message.from_user.id, "sub_pay")
+        await message.answer(
+            text="⏰ Ваша подписка истекла\n\nПродлите подписку для продолжения использования бота.",
+            reply_markup=subscription_intro_keyboard(),
+            parse_mode="HTML"
+        )
+        return
+    
+    # Подписка активна - показываем статус
+    end_date = datetime.fromtimestamp(subscription.time_sub).strftime("%d.%m.%Y в %H:%M")
+    
+    if subscription.is_recurring:
+        # С автопродлением
+        text = f"""✅ Подписка активна
+
+Действует до: {end_date}
+Автопродление: включено
+Сумма: 199₽
+
+Подписка будет продлеваться автоматически."""
+        
+        keyboard = InlineKeyboardBuilder()
+        keyboard.add(InlineKeyboardButton(text="❌ Отменить автопродление", callback_data="cancel_recurring"))
+        keyboard.add(InlineKeyboardButton(text="✏️ Отправить задание", callback_data="new_zadanie"))
+        keyboard.adjust(1)
+        
+    else:
+        # Без автопродления
+        text = f"""✅ Подписка активна
+
+Действует до: {end_date}
+Автопродление: отключено
+Сумма: 199₽
+
+После окончания подписка не продлится автоматически."""
+        
+        keyboard = InlineKeyboardBuilder()
+        keyboard.add(InlineKeyboardButton(text="💳 Продлить подписку", callback_data="extend_subscription"))
+        keyboard.add(InlineKeyboardButton(text="✏️ Отправить задание", callback_data="new_zadanie"))
+        keyboard.adjust(1)
+    
     await message.answer(
-        text=subscription_intro_text,
-        reply_markup=demo_subscription_intro_keyboard(),
+        text=text,
+        reply_markup=keyboard.as_markup(),
         parse_mode="HTML"
     )
 
@@ -359,3 +435,17 @@ async def demo_email_received(message: Message, state: FSMContext):
         parse_mode="HTML"
     )
     await state.clear()
+
+
+@router.callback_query(F.data == "extend_subscription")
+async def extend_subscription(callback: CallbackQuery, database: Database, state: FSMContext):
+    """Продление активной подписки"""
+    await database.update_state_user(callback.from_user.id, "sub_pay")
+    await state.clear()
+
+    await callback.message.edit_text(
+        text="💳 Продление подписки\n\nОформите новую подписку на 30 дней за 199₽.",
+        reply_markup=subscription_intro_keyboard(),
+        parse_mode="HTML"
+    )
+    await callback.answer()
