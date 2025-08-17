@@ -24,7 +24,7 @@ from config import (
 from keyboards.keyboards import (
     admin_keyboard, keyboard_subpay, keyboard_successpay, 
     review_keyboard, menu_keyboard, url_payment_keyboard,
-    otmena_pay, keyboard_manage_subscription, keyboard_email_required,
+    otmena_pay, keyboard_email_required,
     demo_payment_keyboard
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -329,14 +329,6 @@ async def my_subscription(message: Message, database: Database):
         parse_mode="HTML"
     )
 
-@router.callback_query(F.data == "demo_cancel_success")
-async def demo_cancel_success(callback: CallbackQuery):
-    await callback.message.edit_text(
-        text="❌ Автопродление отключено\n\nПодписка будет действовать до 15.09.2025, после чего автоматически не продлится.\nВы можете включить автопродление обратно в любой момент.",
-        reply_markup=keyboard_manage_subscription(False),
-        parse_mode="HTML"
-    )
-    await callback.answer()
 
 @router.callback_query(F.data == "demo_payment_success")
 async def demo_payment_success(callback: CallbackQuery):
