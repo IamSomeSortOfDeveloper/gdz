@@ -7,7 +7,7 @@ from aiogram import Router, F
 from config import (
     bot, email_request_text, success_pay_text, 
     success_recurring_pay_text, subscription_payment_text,
-    subscription_intro_text, subscription_payment_link_text
+    subscription_intro_text, subscription_payment_link_text, price_sub
 )
 from keyboards.keyboards import keyboard_email_required, url_payment_keyboard, otmena_pay
 from utils.payment_service import create_subscription_payment_link
@@ -87,7 +87,7 @@ async def skip_email(callback: CallbackQuery, state: FSMContext):
     try:
         payment_url = await create_subscription_payment_link(
             user_id=str(callback.from_user.id),
-            amount=199.0,
+            amount=price_sub,
             description="Подписка с автопродлением",
             months=1
         )

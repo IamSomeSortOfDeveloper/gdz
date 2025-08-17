@@ -17,7 +17,7 @@ cloudpayments_public_id = os.getenv('CLOUDPAYMENTS_PUBLIC_ID')
 cloudpayments_api_secret = os.getenv('CLOUDPAYMENTS_API_SECRET')
 
 admin_id = 307129157
-price_sub = 100
+price_sub = int(os.getenv('PRICE_SUB'))
 
 start_photo = FSInputFile('start_photo.jpg')
 nosub_photo = FSInputFile('pay_photo.jpg')
